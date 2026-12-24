@@ -1,6 +1,6 @@
 name: CI
 
-on:                      # when to run
+on:                      
   push:
     branches: [main]
   pull_request:
@@ -9,8 +9,10 @@ jobs:
   test:
     runs-on: ubuntu-latest        # a free temporary Linux machine
     steps:
-      - uses: actions/checkout@v4       # get your code
-      - uses: actions/setup-python@v5   # install Python
+      - name: Checkout code
+        uses: actions/checkout@v5
+      - name: Install Python    
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
