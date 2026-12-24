@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest        # a free temporary Linux machine
+    runs-on: ubuntu-latest        
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -16,5 +16,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python -m pytest           # test the app
-      - run: docker build -t previewops .   # check Docker builds
+      - name: Test application
+        run: python -m pytest
+      - name: Docker builds          
+        run: docker build -t previewops .   
