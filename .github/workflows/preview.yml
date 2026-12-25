@@ -1,0 +1,55 @@
+name: Preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency: preview-${{ github.event.number }}
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    env:
+      PR: ${{ github.event.number }}
+      TAG: pr-${{ github.event.number }}-${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push image
+        if: github.event.action != 'closed'
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/previewops:$TAG
+          docker build -t $IMAGE .
+          docker push $IMAGE
+      - name: Run on server
+        env:
+          ID: ${{ vars.INSTANCE_ID }}
+          ACTION: ${{ github.event.action == 'closed' && 'down' || 'up' }}
+        run: |
+          SCRIPT=$(base64 -w0 scripts/preview.sh)
+          CMD=$(aws ssm send-command --instance-ids "$ID" \
+            --document-name AWS-RunShellScript \
+            --parameters "commands=['echo $SCRIPT | base64 -d | bash -s -- $ACTION $PR $TAG']" \
+            --query Command.CommandId --output text)
+          aws ssm wait command-executed --command-id "$CMD" --instance-id "$ID" || true
+          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text | tee out.txt
+          STATUS=$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" --query Status --output text)
+          test "$STATUS" = "Success"
+      - name: Comment the URL
+        if: github.event.action != 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL=$(grep -o 'PREVIEW_URL=.*' out.txt | cut -d= -f2)
+          gh pr comment $PR --repo $GITHUB_REPOSITORY --body "Preview ready: $URL"
