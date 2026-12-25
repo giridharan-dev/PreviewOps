@@ -14,7 +14,7 @@ async def lifespan(app):
         conn.execute("CREATE TABLE IF NOT EXISTS notes (id SERIAL PRIMARY KEY, text TEXT NOT NULL)")
     yield
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, title="My Preview")
 
 class Note(BaseModel):
     text: str
