@@ -22,6 +22,8 @@ flowchart LR
 - Automatic rollback when a health check fails
 - No stored AWS access keys and no open SSH port
 
+- Trivy scan blocks images with fixable high or critical vulnerabilities (on pushes and PR checks)
+
 ## Screenshots
 ![Rollback](docs/rollback.png)
 ![Preview](docs/preview.png)
