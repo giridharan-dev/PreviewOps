@@ -19,4 +19,26 @@ jobs:
       - name: Test application
         run: python -m pytest
       - name: Docker builds          
-        run: docker build -t previewops .   
+        run: docker build -t previewops . 
+
+  push-image:
+    needs: test                              # run only if tests pass
+    if: github.event_name == 'push'          # not for pull requests
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write                        # allows the AWS login
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/previewops:${{ github.sha }}
+        run: |
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"  
