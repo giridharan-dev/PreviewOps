@@ -23,7 +23,7 @@ class Note(BaseModel):
 def health():
     try:
         with db() as conn:
-            conn.execute("SELECT * FROM missing_table")
+            conn.execute("SELECT 1")
     except Exception:
         raise HTTPException(503, "database unavailable")
     return {"status": "ok"}
