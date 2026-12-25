@@ -20,13 +20,20 @@ jobs:
         run: python -m pytest
       - name: Docker builds          
         run: docker build -t previewops . 
+      - name: Scan image
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1   # v0.35.0
+        with:
+          image-ref: previewops
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true    
+          exit-code: "1"
 
   push-image:
-    needs: test                              # run only if tests pass
-    if: github.event_name == 'push'          # not for pull requests
+    needs: test
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
-      id-token: write                        # allows the AWS login
+      id-token: write
       contents: read
     steps:
       - uses: actions/checkout@v5
@@ -46,7 +53,7 @@ jobs:
   deploy:
     needs: push-image
     runs-on: ubuntu-latest
-    concurrency: production          # one deploy at a time
+    concurrency: production
     permissions:
       id-token: write
       contents: read
