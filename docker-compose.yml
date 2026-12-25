@@ -4,8 +4,8 @@ services:
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
-      - pgdata:/var/lib/postgresql/data   # keeps your data
-    healthcheck:                          # is the database ready?
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
       interval: 5s
       retries: 10
@@ -17,6 +17,6 @@ services:
       - "8000:8000"
     depends_on:
       db:
-        condition: service_healthy        # wait for the database
+        condition: service_healthy
 volumes:
   pgdata:
